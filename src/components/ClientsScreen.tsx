@@ -13,13 +13,14 @@ interface ClientsScreenProps {
   onAddClient: (client: Partial<Client>) => Promise<void>;
   onUpdateClient: (id: string, client: Partial<Client>) => Promise<void>;
   onDeleteClient: (id: string) => Promise<void>;
+  onRefresh?: () => Promise<void>;
   userRole?: string;
   userName?: string;
 }
 
 export default function ClientsScreen({
   clients, nichos, responsibles,
-  onAddClient, onUpdateClient, onDeleteClient,
+  onAddClient, onUpdateClient, onDeleteClient, onRefresh,
   userRole, userName
 }: ClientsScreenProps) {
   const [search, setSearch] = useState("");
@@ -28,6 +29,11 @@ export default function ClientsScreen({
   
   // Drawer & modal states
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+  // Resolve activeClient to always be responsive to prop changes (fixes unsaved sync lagging)
+  const activeClient = selectedClient 
+    ? (clients.find(c => c.id === selectedClient.id) || selectedClient) 
+    : null;
   const [clientIdToDelete, setClientIdToDelete] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -128,9 +134,8 @@ export default function ClientsScreen({
         setIsAdding(false);
       } else if (isEditing && selectedClient) {
         await onUpdateClient(selectedClient.id, formData);
-        // Refresh selected client view
-        const refreshed = clients.find(c => c.id === selectedClient.id);
-        if (refreshed) setSelectedClient(refreshed);
+        // Instant visual update locally
+        setSelectedClient({ ...selectedClient, ...formData } as Client);
         setIsEditing(false);
       }
       setActionError(null);
@@ -158,10 +163,10 @@ export default function ClientsScreen({
 
   const handleAddInteraction = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedClient || !newInteractionContent.trim()) return;
+    if (!activeClient || !newInteractionContent.trim()) return;
 
     try {
-      const response = await fetch(`/api/clients/${selectedClient.id}/interactions`, {
+      const response = await fetch(`/api/clients/${activeClient.id}/interactions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -173,10 +178,11 @@ export default function ClientsScreen({
 
       if (response.ok) {
         const added = await response.json();
-        const updatedHistory = [added, ...selectedClient.historico];
-        const updatedClient = { ...selectedClient, historico: updatedHistory };
+        const updatedHistory = [added, ...activeClient.historico];
+        const updatedClient = { ...activeClient, historico: updatedHistory };
         setSelectedClient(updatedClient);
         setNewInteractionContent("");
+        if (onRefresh) await onRefresh();
       } else {
         alert("Erro ao adicionar interação");
       }
@@ -188,7 +194,7 @@ export default function ClientsScreen({
   // Process and convert uploaded files into real base64 records and save to back-end
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !selectedClient) return;
+    if (!file || !activeClient) return;
 
     setAttachmentLoading(true);
     const reader = new FileReader();
@@ -200,7 +206,7 @@ export default function ClientsScreen({
       const sizeStr = `${sizeMB} MB`;
 
       try {
-        const response = await fetch(`/api/clients/${selectedClient.id}/attachments`, {
+        const response = await fetch(`/api/clients/${activeClient.id}/attachments`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -214,9 +220,10 @@ export default function ClientsScreen({
         if (response.ok) {
           const addedAtt = await response.json();
           setSelectedClient({
-            ...selectedClient,
-            anexos: [addedAtt, ...selectedClient.anexos]
+            ...activeClient,
+            anexos: [addedAtt, ...activeClient.anexos]
           });
+          if (onRefresh) await onRefresh();
         } else {
           alert("Erro no upload do arquivo.");
         }
@@ -676,15 +683,15 @@ export default function ClientsScreen({
               </div>
             </form>
           </div>
-        ) : selectedClient ? (
+        ) : activeClient ? (
           /* Client Detailed Profile Sheet */
           <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-md space-y-5">
             <div>
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xxs uppercase tracking-wider font-bold text-slate-400">{selectedClient.nicho}</span>
-                  <h3 className="text-base font-extrabold text-slate-850 dark:text-white leading-tight">{selectedClient.nomeFantasia}</h3>
-                  <p className="text-xxs text-slate-400 font-mono">ID: {selectedClient.id}</p>
+                  <span className="text-xxs uppercase tracking-wider font-bold text-slate-400">{activeClient.nicho}</span>
+                  <h3 className="text-base font-extrabold text-slate-850 dark:text-white leading-tight">{activeClient.nomeFantasia}</h3>
+                  <p className="text-xxs text-slate-400 font-mono">ID: {activeClient.id}</p>
                 </div>
                 <button 
                   onClick={() => setSelectedClient(null)}
@@ -697,13 +704,13 @@ export default function ClientsScreen({
               {/* Action buttons area */}
               <div className="grid grid-cols-2 gap-2 mt-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
                 <button
-                  onClick={() => handleOpenEdit(selectedClient)}
+                  onClick={() => handleOpenEdit(activeClient)}
                   className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-white font-extrabold text-[11px] uppercase tracking-wider transition-all cursor-pointer active:scale-98 shadow-sm"
                 >
                   <Edit2 className="h-3.5 w-3.5" /> EDITAR
                 </button>
                 <button
-                  onClick={() => handleDelete(selectedClient.id)}
+                  onClick={() => handleDelete(activeClient.id)}
                   className="flex items-center justify-center gap-1.5 px-3 py-2.5 bg-rose-600/30 hover:bg-rose-600 hover:text-white rounded-lg text-rose-400 font-extrabold text-[11px] uppercase tracking-wider transition-all cursor-pointer active:scale-98 shadow-sm"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> EXCLUIR
@@ -715,32 +722,32 @@ export default function ClientsScreen({
             <div className="space-y-2 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-150/40 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
               <div className="flex items-center gap-2">
                 <Building className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <span className="truncate" title={selectedClient.razaoSocial}>Razão: {selectedClient.razaoSocial || "-"}</span>
+                <span className="truncate" title={activeClient.razaoSocial}>Razão: {activeClient.razaoSocial || "-"}</span>
               </div>
               <div className="flex items-center gap-2">
                 <User className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <span>Contato: <strong>{selectedClient.nomeResponsavel || "-"}</strong></span>
+                <span>Contato: <strong>{activeClient.nomeResponsavel || "-"}</strong></span>
               </div>
               <div className="flex items-center gap-2 font-mono">
                 <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <a href={`mailto:${selectedClient.email}`} className="hover:underline text-indigo-500 truncate">{selectedClient.email}</a>
+                <a href={`mailto:${activeClient.email}`} className="hover:underline text-indigo-500 truncate">{activeClient.email}</a>
               </div>
               <div className="flex items-center gap-2 font-mono">
                 <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <span>WhatsApp: <strong className="font-semibold">{selectedClient.whatsApp}</strong></span>
+                <span>WhatsApp: <strong className="font-semibold">{activeClient.whatsApp}</strong></span>
               </div>
-              {selectedClient.website && (
+              {activeClient.website && (
                 <div className="flex items-center gap-2">
                   <ExternalLink className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <a href={selectedClient.website} target="_blank" rel="referrer" className="text-xxs text-indigo-500 hover:underline flex items-center gap-1.5">
-                    {selectedClient.website} <ExternalLink className="h-3 w-3" />
+                  <a href={activeClient.website} target="_blank" rel="referrer" className="text-xxs text-indigo-500 hover:underline flex items-center gap-1.5">
+                    {activeClient.website} <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
               )}
-              {selectedClient.logradouro && (
+              {activeClient.logradouro && (
                 <div className="flex items-start gap-2 pt-0.5 border-t border-slate-200/50 dark:border-slate-800 text-xxs text-slate-400">
                   <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  <span>{selectedClient.logradouro}, {selectedClient.numero} - {selectedClient.bairro}, {selectedClient.cidade}/{selectedClient.estado}</span>
+                  <span>{activeClient.logradouro}, {activeClient.numero} - {activeClient.bairro}, {activeClient.cidade}/{activeClient.estado}</span>
                 </div>
               )}
             </div>
@@ -786,7 +793,7 @@ export default function ClientsScreen({
 
               {/* Timeline feed */}
               <div className="space-y-2.5 max-h-[30vh] overflow-y-auto pr-1">
-                {selectedClient.historico.map((h) => {
+                {activeClient.historico.map((h) => {
                   const date = new Date(h.date).toLocaleDateString("pt-BR", { hour: "2-digit", minute: "2-digit" });
                   return (
                     <div key={h.id} className="relative pl-4 border-l border-slate-200 dark:border-slate-700 text-xxs">
@@ -799,7 +806,7 @@ export default function ClientsScreen({
                     </div>
                   );
                 })}
-                {selectedClient.historico.length === 0 && (
+                {activeClient.historico.length === 0 && (
                   <p className="text-xxs text-slate-400 text-center py-4">Nenhuma interação registrada ainda.</p>
                 )}
               </div>
@@ -810,7 +817,7 @@ export default function ClientsScreen({
               <h4 className="text-xxs font-bold text-slate-400 uppercase tracking-widest flex items-center justify-between border-b border-slate-100 dark:border-slate-700/60 pb-1">
                 <span className="flex items-center gap-1">
                   <Paperclip className="h-3.5 w-3.5 text-slate-400" />
-                  Documentos & Breves ({selectedClient.anexos.length})
+                  Documentos & Breves ({activeClient.anexos.length})
                 </span>
                 
                 {/* Simulated drag-and-drop manual select link button */}
@@ -827,7 +834,7 @@ export default function ClientsScreen({
 
               {/* Document Download items feed */}
               <div className="space-y-2">
-                {selectedClient.anexos.map((att) => (
+                {activeClient.anexos.map((att) => (
                   <div key={att.id} className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/50 dark:border-slate-700/60 flex items-center justify-between text-xxs text-slate-700 dark:text-slate-300">
                     <div className="flex items-center gap-2 truncate">
                       <FileText className="h-4 w-4 text-rose-500 shrink-0" />
@@ -849,7 +856,7 @@ export default function ClientsScreen({
                   </div>
                 ))}
 
-                {selectedClient.anexos.length === 0 && (
+                {activeClient.anexos.length === 0 && (
                   <p className="text-xxs text-slate-400 text-center py-4">Nenhum contrato ou anexo de briefing carregado.</p>
                 )}
               </div>
@@ -857,8 +864,8 @@ export default function ClientsScreen({
 
             {/* Quick assignments display */}
             <div className="pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xxs flex items-center justify-between text-slate-400">
-              <span>Captado via {selectedClient.origemLead || "Google Orgânico"}</span>
-              <span>Cadastrado em {new Date(selectedClient.dataCadastro).toLocaleDateString("pt-BR")}</span>
+              <span>Captado via {activeClient.origemLead || "Google Orgânico"}</span>
+              <span>Cadastrado em {new Date(activeClient.dataCadastro).toLocaleDateString("pt-BR")}</span>
             </div>
 
           </div>
