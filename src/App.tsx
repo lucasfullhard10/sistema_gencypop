@@ -588,6 +588,7 @@ export default function App() {
               onAddClient={handleAddClient}
               onUpdateClient={handleUpdateClient}
               onDeleteClient={handleDeleteClient}
+              onRefresh={refreshAllData}
             />
           )}
 
@@ -654,3 +655,4 @@ export default function App() {
     </div>
   );
 }
+
