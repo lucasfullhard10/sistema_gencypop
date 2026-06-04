@@ -1,0 +1,189 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Custom overrides mapping standard classes to beautiful Gency Navy (based on your image) */
+  --color-white: #111a2e;
+  --color-slate-50: #070c16;
+  --color-slate-100: #0a0f1d;
+  --color-slate-150: #141d34;
+  --color-slate-200: #1e2c4a;
+  --color-slate-300: #3b4f76;
+  --color-slate-400: #8ba2d4;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #1e2c4a;
+  --color-slate-800: #121b2d;
+  --color-slate-900: #070c16;
+  --color-slate-950: #05080f;
+
+  /* Map gray colors to ensure all standard components remain perfectly visible */
+  --color-gray-950: #ffffff;
+  --color-gray-900: #f8fafc;
+  --color-gray-800: #f1f5f9;
+  --color-gray-700: #e2e8f0;
+  --color-gray-600: #cbd5e1;
+  --color-gray-500: #94a3b8;
+}
+
+/* Base style resets */
+body {
+  font-family: var(--font-sans);
+  background-color: #070c16;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Ensure inputs are dark with great text readability */
+input, select, textarea {
+  background-color: #060b13 !important;
+  border-color: #1e2a4a !important;
+  color: #ffffff !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #4b5870 !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: #6366f1 !important;
+  outline: none;
+}
+
+/* Highlight badge or specific indicators */
+.bg-indigo-100 {
+  background-color: rgba(99, 102, 241, 0.15) !important;
+  color: #a5b4fc !important;
+}
+
+/* Custom Gency Scrollbar to fit navy aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070c16;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1f2d4d;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2a3e6a;
+}
+
+/* Smooth layout transitions */
+.page-transition {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 
+  Global Text Contrast Overrides for Navy Dark Theme
+  This ensures any text using slate-900, slate-800, etc., is completely visible (bright/clean)
+*/
+.text-slate-950,
+.text-slate-900,
+.text-slate-850,
+.text-slate-800,
+.text-slate-750,
+.text-slate-705,
+.text-slate-700,
+.text-gray-950,
+.text-gray-900,
+.text-gray-850,
+.text-gray-800,
+.text-gray-750,
+.dark\:text-slate-100,
+.dark\:text-white,
+[class*="text-slate-8"],
+[class*="text-slate-9"],
+[class*="text-gray-9"] {
+  color: #f1f5f9 !important; /* Bright elegant off-white text */
+}
+
+/* Secondary descriptions, indicators and secondary titles */
+.text-slate-650,
+.text-slate-600,
+.text-slate-500,
+.text-slate-450,
+.text-slate-400,
+.text-slate-350,
+.text-slate-300,
+.text-gray-700,
+.text-gray-650,
+.text-gray-600,
+.text-gray-500,
+.text-gray-400,
+[class*="text-slate-4"],
+[class*="text-slate-5"],
+[class*="text-slate-6"] {
+  color: #a0aec0 !important; /* Soft highly readable silver-gray text */
+}
+
+/* Reset specific state exceptions so they don't break indicator badges */
+.text-indigo-600, .text-indigo-500, .text-indigo-400, .dark\:text-indigo-400 {
+  color: #818cf8 !important; /* Clear indigo blue */
+}
+
+.text-emerald-500, .text-emerald-600, .text-emerald-400, .dark\:text-emerald-400 {
+  color: #34d399 !important; /* Fresh indicator green */
+}
+
+.text-amber-500, .text-amber-600, .text-amber-400, .dark\:text-amber-400 {
+  color: #fbbf24 !important; /* Brilliant alert yellow */
+}
+
+.text-rose-500, .text-rose-600, .text-rose-400, .dark\:text-rose-400 {
+  color: #f87171 !important; /* Rose error/danger red */
+}
+
+.text-blue-500, .text-blue-600, .text-blue-400, .dark\:text-blue-400 {
+  color: #60a5fa !important; /* Sky ocean blue */
+}
+
+/* Base HTML elements for absolute contrast assurance */
+h1, h2, h3, h4, h5, h6 {
+  color: #f8fafc !important;
+}
+
+/* Ensure form input values are crisp white and easy to fill */
+input, select, textarea {
+  color: #ffffff !important;
+}
+
+/* Sidebar specific overrides to match the exact aesthetic */
+aside button {
+  color: #a0aec0 !important; /* Unselected sidebar item matches silver grey */
+}
+
+aside button:hover {
+  background-color: #1a2642 !important;
+  color: #ffffff !important;
+}
+
+aside button[class*="bg-indigo-"], 
+aside button[class*="bg-blue-"], 
+aside button[class*="bg-emerald-"], 
+aside button[class*="bg-purple-"], 
+aside button[class*="bg-rose-"] {
+  color: #ffffff !important; /* Active sidebar text is pure white */
+}
+
