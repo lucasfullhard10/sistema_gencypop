@@ -116,7 +116,8 @@ export default function ClientsScreen({
   };
 
   const handleOpenEdit = (client: Client) => {
-    setFormData(client);
+    setSelectedClient(client);
+    setFormData({ ...client });
     setIsEditing(true);
     setIsAdding(false);
     setActionError(null);
@@ -125,23 +126,34 @@ export default function ClientsScreen({
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nomeFantasia || !formData.email) {
-      setActionError("Os campos 'Nome Fantasia' e 'E-mail' são obrigatórios.");
+      const msg = "Os campos 'Nome Fantasia' e 'E-mail' são obrigatórios.";
+      setActionError(msg);
+      if (showToast) showToast(msg, "error");
       return;
     }
+
+    const targetClientId = selectedClient?.id || formData.id;
 
     try {
       if (isAdding) {
         await onAddClient(formData);
         setIsAdding(false);
-      } else if (isEditing && selectedClient) {
-        await onUpdateClient(selectedClient.id, formData);
+      } else if (isEditing && targetClientId) {
+        await onUpdateClient(targetClientId, formData);
         // Instant visual update locally
-        setSelectedClient({ ...selectedClient, ...formData } as Client);
+        setSelectedClient({ ...(selectedClient || formData), ...formData } as Client);
         setIsEditing(false);
+      } else {
+        const msg = "Erro: Cliente não identificado para alteração.";
+        setActionError(msg);
+        if (showToast) showToast(msg, "error");
+        return;
       }
       setActionError(null);
     } catch (err: any) {
-      setActionError("Ocorreu um erro ao salvar o cliente. Detalhes: " + err.message);
+      const msg = "Erro ao salvar alterações do cliente: " + (err.message || "Falha na requisição");
+      setActionError(msg);
+      if (showToast) showToast(msg, "error");
     }
   };
 
@@ -159,7 +171,7 @@ export default function ClientsScreen({
     try {
       await onDeleteClient(deletedId);
     } catch (err: any) {
-      if (showToast) showToast("Erro ao excluir: " + err.message, "error");
+      if (showToast) showToast("Erro ao excluir cliente: " + err.message, "error");
       else alert("Erro ao excluir: " + err.message);
     }
   };
