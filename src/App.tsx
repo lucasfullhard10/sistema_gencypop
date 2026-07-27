@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
   Users, Target, Briefcase, DollarSign, Calendar, BarChart3, Settings, 
-  LogOut, Sun, Moon, Bell, Menu, X, Info, User, ChevronRight, AlertCircle, Sparkles
+  LogOut, Sun, Moon, Bell, Menu, X, Info, User, ChevronRight, AlertCircle, Sparkles, CheckCircle
 } from "lucide-react";
 
 // Imports from our highly modularized frontend components
@@ -47,6 +47,17 @@ export default function App() {
   });
 
   const [loading, setLoading] = useState(true);
+
+  // Global Toast Notification System
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; id: number } | null>(null);
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const id = Date.now();
+    setToast({ message, type, id });
+    setTimeout(() => {
+      setToast(current => current?.id === id ? null : current);
+    }, 4000);
+  };
 
   // Authentication validation on boot
   useEffect(() => {
@@ -167,10 +178,18 @@ export default function App() {
       },
       body: JSON.stringify(cData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      const added = await res.json();
+      setClients(prev => [added, ...prev.filter(c => c.id !== added.id)]);
+      showToast("Cliente cadastrado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao cadastrar cliente.", "error");
+    }
   };
 
   const handleUpdateClient = async (id: string, cData: Partial<Client>) => {
+    setClients(prev => prev.map(c => c.id === id ? { ...c, ...cData } : c));
     const res = await fetch(`/api/clients/${id}`, {
       method: "PUT",
       headers: {
@@ -179,16 +198,23 @@ export default function App() {
       },
       body: JSON.stringify(cData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Cliente atualizado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao atualizar cliente.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleUpdateClientStatus = async (id: string, newStatus: CRMStatus) => {
     const client = clients.find(c => c.id === id);
     if (!client) return;
 
-    // Add entry to history timeline auto
+    setClients(prev => prev.map(c => c.id === id ? { ...c, status: newStatus } : c));
+    showToast(`Status alterado para '${newStatus}' com sucesso!`, "success");
+
     const comment = `Estágio comercial alterado de '${client.status}' para '${newStatus}'.`;
-    
     await handleUpdateClient(id, { status: newStatus });
     
     await fetch(`/api/clients/${id}/interactions`, {
@@ -208,11 +234,20 @@ export default function App() {
   };
 
   const handleDeleteClient = async (id: string) => {
+    // Immediate optimistic state update: remove client from local state immediately!
+    setClients(prev => prev.filter(c => c.id !== id));
+    
     const res = await fetch(`/api/clients/${id}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Ok! Cliente excluído com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao excluir cliente.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleAddProject = async (pData: Partial<Project>) => {
@@ -224,10 +259,18 @@ export default function App() {
       },
       body: JSON.stringify(pData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      const added = await res.json();
+      setProjects(prev => [added, ...prev.filter(p => p.id !== added.id)]);
+      showToast("Projeto criado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao criar projeto.", "error");
+    }
   };
 
   const handleUpdateProject = async (id: string, pData: Partial<Project>) => {
+    setProjects(prev => prev.map(p => p.id === id ? { ...p, ...pData } : p));
     const res = await fetch(`/api/projects/${id}`, {
       method: "PUT",
       headers: {
@@ -236,15 +279,28 @@ export default function App() {
       },
       body: JSON.stringify(pData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Projeto atualizado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao atualizar projeto.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleDeleteProject = async (id: string) => {
+    setProjects(prev => prev.filter(p => p.id !== id));
     const res = await fetch(`/api/projects/${id}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Projeto excluído com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao excluir projeto.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleAddFinancial = async (fData: Partial<FinancialRecord>) => {
@@ -256,10 +312,18 @@ export default function App() {
       },
       body: JSON.stringify(fData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      const added = await res.json();
+      setFinancial(prev => [added, ...prev.filter(f => f.id !== added.id)]);
+      showToast("Lançamento financeiro registrado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao registrar lançamento.", "error");
+    }
   };
 
   const handleUpdateFinancial = async (id: string, fData: Partial<FinancialRecord>) => {
+    setFinancial(prev => prev.map(f => f.id === id ? { ...f, ...fData } : f));
     const res = await fetch(`/api/financial/${id}`, {
       method: "PUT",
       headers: {
@@ -268,15 +332,28 @@ export default function App() {
       },
       body: JSON.stringify(fData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Registro financeiro atualizado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao atualizar lançamento.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleDeleteFinancial = async (id: string) => {
+    setFinancial(prev => prev.filter(f => f.id !== id));
     const res = await fetch(`/api/financial/${id}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Lançamento financeiro excluído com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao excluir lançamento.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleAddFollowup = async (fUp: Partial<FollowUpSchedule>) => {
@@ -288,10 +365,18 @@ export default function App() {
       },
       body: JSON.stringify(fUp)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      const added = await res.json();
+      setFollowups(prev => [added, ...prev.filter(f => f.id !== added.id)]);
+      showToast("Follow-up agendado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao agendar follow-up.", "error");
+    }
   };
 
   const handleUpdateFollowup = async (id: string, fUp: Partial<FollowUpSchedule>) => {
+    setFollowups(prev => prev.map(f => f.id === id ? { ...f, ...fUp } : f));
     const res = await fetch(`/api/followups/${id}`, {
       method: "PUT",
       headers: {
@@ -300,18 +385,32 @@ export default function App() {
       },
       body: JSON.stringify(fUp)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Follow-up atualizado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao atualizar follow-up.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleDeleteFollowup = async (id: string) => {
+    setFollowups(prev => prev.filter(f => f.id !== id));
     const res = await fetch(`/api/followups/${id}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Follow-up removido com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao remover follow-up.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleClearNotif = async (id: string) => {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, lida: true } : n));
     const res = await fetch(`/api/notifications/${id}/read`, {
       method: "PUT",
       headers: { "Authorization": `Bearer ${token}` }
@@ -320,6 +419,7 @@ export default function App() {
   };
 
   const handleClearAllNotifs = async () => {
+    setNotifications(prev => prev.map(n => ({ ...n, lida: true })));
     const res = await fetch("/api/notifications/clear-all", {
       method: "POST",
       headers: { "Authorization": `Bearer ${token}` }
@@ -338,6 +438,9 @@ export default function App() {
     });
     if (res.ok) {
       setConfig(await res.json());
+      showToast("Configurações salvas com sucesso!", "success");
+    } else {
+      showToast("Erro ao salvar configurações.", "error");
     }
   };
 
@@ -350,10 +453,18 @@ export default function App() {
       },
       body: JSON.stringify(uData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      const added = await res.json();
+      setUsers(prev => [...prev.filter(u => u.id !== added.id), added]);
+      showToast("Usuário cadastrado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao cadastrar usuário.", "error");
+    }
   };
 
   const handleUpdateUser = async (id: string, uData: Partial<UserType>) => {
+    setUsers(prev => prev.map(u => u.id === id ? { ...u, ...uData } : u));
     const res = await fetch(`/api/users/${id}`, {
       method: "PUT",
       headers: {
@@ -362,15 +473,28 @@ export default function App() {
       },
       body: JSON.stringify(uData)
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Usuário atualizado com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao atualizar usuário.", "error");
+      await refreshAllData();
+    }
   };
 
   const handleDeleteUser = async (id: string) => {
+    setUsers(prev => prev.filter(u => u.id !== id));
     const res = await fetch(`/api/users/${id}`, {
       method: "DELETE",
       headers: { "Authorization": `Bearer ${token}` }
     });
-    if (res.ok) await refreshAllData();
+    if (res.ok) {
+      showToast("Usuário excluído com sucesso!", "success");
+      await refreshAllData();
+    } else {
+      showToast("Erro ao excluir usuário.", "error");
+      await refreshAllData();
+    }
   };
 
   // Determine active highlights theme based on company configurations
@@ -428,7 +552,25 @@ export default function App() {
   }
 
   const unreadCount = notifications.filter(n => !n.read).length;  return (
-    <div className="dark bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-250">
+    <div className="dark bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-250 relative">
+      
+      {/* Toast Notification Floating Banner */}
+      {toast && (
+        <div className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-4 py-3 rounded-2xl shadow-2xl border transition-all transform bg-slate-900 border-emerald-500/60 text-white min-w-[300px]">
+          {toast.type === 'success' && <CheckCircle className="h-5 w-5 text-emerald-400 shrink-0" />}
+          {toast.type === 'error' && <AlertCircle className="h-5 w-5 text-rose-400 shrink-0" />}
+          {toast.type === 'info' && <Info className="h-5 w-5 text-sky-400 shrink-0" />}
+          <div className="flex-1">
+            <p className="text-xxs font-extrabold tracking-wider uppercase text-slate-300">
+              {toast.type === 'success' ? 'Sucesso' : toast.type === 'error' ? 'Atenção' : 'Informação'}
+            </p>
+            <p className="text-xs font-bold text-white">{toast.message}</p>
+          </div>
+          <button onClick={() => setToast(null)} className="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       
       {/* Top Corporate Navigation Header */}
       <header className="sticky top-0 z-40 bg-[#111a2e]/95 border-b border-[#1e2c4a]/90 p-3 px-5 flex items-center justify-between backdrop-blur-md">
@@ -589,6 +731,7 @@ export default function App() {
               onUpdateClient={handleUpdateClient}
               onDeleteClient={handleDeleteClient}
               onRefresh={refreshAllData}
+              showToast={showToast}
             />
           )}
 
@@ -655,4 +798,3 @@ export default function App() {
     </div>
   );
 }
-
