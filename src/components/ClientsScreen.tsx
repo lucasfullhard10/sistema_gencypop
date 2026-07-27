@@ -14,13 +14,14 @@ interface ClientsScreenProps {
   onUpdateClient: (id: string, client: Partial<Client>) => Promise<void>;
   onDeleteClient: (id: string) => Promise<void>;
   onRefresh?: () => Promise<void>;
+  showToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
   userRole?: string;
   userName?: string;
 }
 
 export default function ClientsScreen({
   clients, nichos, responsibles,
-  onAddClient, onUpdateClient, onDeleteClient, onRefresh,
+  onAddClient, onUpdateClient, onDeleteClient, onRefresh, showToast,
   userRole, userName
 }: ClientsScreenProps) {
   const [search, setSearch] = useState("");
@@ -150,14 +151,16 @@ export default function ClientsScreen({
 
   const handleExecuteDelete = async () => {
     if (!clientIdToDelete) return;
+    const deletedId = clientIdToDelete;
+    setClientIdToDelete(null);
+    if (selectedClient?.id === deletedId) {
+      setSelectedClient(null);
+    }
     try {
-      await onDeleteClient(clientIdToDelete);
-      if (selectedClient?.id === clientIdToDelete) {
-        setSelectedClient(null);
-      }
-      setClientIdToDelete(null);
+      await onDeleteClient(deletedId);
     } catch (err: any) {
-      alert("Erro ao excluir: " + err.message);
+      if (showToast) showToast("Erro ao excluir: " + err.message, "error");
+      else alert("Erro ao excluir: " + err.message);
     }
   };
 
@@ -182,9 +185,11 @@ export default function ClientsScreen({
         const updatedClient = { ...activeClient, historico: updatedHistory };
         setSelectedClient(updatedClient);
         setNewInteractionContent("");
+        if (showToast) showToast("Interação registrada com sucesso!", "success");
         if (onRefresh) await onRefresh();
       } else {
-        alert("Erro ao adicionar interação");
+        if (showToast) showToast("Erro ao adicionar interação", "error");
+        else alert("Erro ao adicionar interação");
       }
     } catch (err) {
       console.error(err);
@@ -223,9 +228,11 @@ export default function ClientsScreen({
             ...activeClient,
             anexos: [addedAtt, ...activeClient.anexos]
           });
+          if (showToast) showToast("Anexo carregado com sucesso!", "success");
           if (onRefresh) await onRefresh();
         } else {
-          alert("Erro no upload do arquivo.");
+          if (showToast) showToast("Erro no upload do arquivo.", "error");
+          else alert("Erro no upload do arquivo.");
         }
       } catch (err) {
         console.error("Attachment error: ", err);
